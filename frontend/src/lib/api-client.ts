@@ -1,7 +1,10 @@
+import { handleStandaloneRequest, StandaloneHttpError } from "@/lib/standalone-engine";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 
 const ACCESS_TOKEN_KEY = "tempo_access_token";
 const REFRESH_TOKEN_KEY = "tempo_refresh_token";
+const STANDALONE_ACTIVE_KEY = "tempo_standalone_active";
 
 export class ApiError extends Error {
   status: number;
@@ -25,12 +28,44 @@ export function setStoredTokens(accessToken: string, refreshToken: string): void
   if (typeof window === "undefined") return;
   localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  if (accessToken.startsWith("local-")) {
+    localStorage.setItem(STANDALONE_ACTIVE_KEY, "true");
+  } else {
+    localStorage.removeItem(STANDALONE_ACTIVE_KEY);
+  }
 }
 
 export function clearStoredTokens(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(STANDALONE_ACTIVE_KEY);
+}
+
+export function isStandaloneMode(): boolean {
+  if (process.env.NEXT_PUBLIC_STANDALONE_DEMO === "true") return true;
+  if (process.env.NEXT_PUBLIC_HAS_BACKEND === "false" && !process.env.NEXT_PUBLIC_API_URL) return true;
+  if (typeof window !== "undefined") {
+    const tok = localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (tok?.startsWith("local-") || localStorage.getItem(STANDALONE_ACTIVE_KEY) === "true") {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function runStandalone<T>(path: string, options: RequestInit, token: string | null): Promise<T> {
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STANDALONE_ACTIVE_KEY, "true");
+  }
+  try {
+    return await handleStandaloneRequest<T>(path, options, token);
+  } catch (err) {
+    if (err instanceof StandaloneHttpError) {
+      throw new ApiError(err.message, err.status);
+    }
+    throw err;
+  }
 }
 
 async function parseError(res: Response): Promise<ApiError> {
@@ -48,6 +83,16 @@ async function parseError(res: Response): Promise<ApiError> {
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getStoredAccessToken();
+  const forceNoFallback = process.env.NEXT_PUBLIC_STANDALONE_DEMO === "false";
+
+  if (
+    process.env.NEXT_PUBLIC_STANDALONE_DEMO === "true" ||
+    (process.env.NEXT_PUBLIC_HAS_BACKEND === "false" && !process.env.NEXT_PUBLIC_API_URL) ||
+    (token && token.startsWith("local-") && !forceNoFallback)
+  ) {
+    return runStandalone<T>(path, options, token);
+  }
+
   const headers = new Headers(options.headers || {});
   if (!headers.has("Content-Type") && options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
@@ -63,16 +108,25 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
       headers,
     });
   } catch {
-    const isLocal =
-      typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+    if (!forceNoFallback) {
+      return runStandalone<T>(path, options, token);
+    }
     throw new ApiError(
-      isLocal
-        ? "Cannot reach TEMPO backend on port 8000. Verify uvicorn is running (backend\\.venv\\Scripts\\uvicorn.exe app.main:app --reload --port 8000)."
-        : "Cannot reach TEMPO backend API. Verify BACKEND_INTERNAL_URL (or NEXT_PUBLIC_API_URL) and backend CORS_ORIGINS are configured.",
+      "Cannot reach TEMPO backend API. Verify BACKEND_INTERNAL_URL (or NEXT_PUBLIC_API_URL) and CORS_ORIGINS.",
       503,
       "backend_unreachable"
     );
+  }
+
+  const contentType = res.headers.get("content-type") || "";
+  const isProxyUnavailable =
+    res.status === 502 ||
+    res.status === 503 ||
+    res.status === 504 ||
+    (res.status === 500 && !contentType.includes("application/json"));
+
+  if (isProxyUnavailable && !forceNoFallback) {
+    return runStandalone<T>(path, options, token);
   }
 
   if (!res.ok) {
