@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root {
+  --bg-canvas: #0f1117;
+  --bg-surface: #171a23;
+  --bg-surface-elevated: #202431;
+  --border-subtle: rgba(231, 226, 216, 0.12);
+  --primary: #e05a47;
+  --primary-hover: #c94a38;
+  --primary-soft: rgba(224, 90, 71, 0.16);
+  --secondary: #14b8a6;
+  --accent-teal: #14b8a6;
+  --accent-coral: #e05a47;
+  --accent-amber: #f59e0b;
+  --accent-violet: #8b5cf6;
+  --cta-bg: #f4efe6;
+  --cta-ink: #18181b;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #f43f5e;
+  --text-primary: #f4f1ea;
+  --text-secondary: #a8a29e;
+  --text-muted: #78716c;
+  --logo-bg: #1e222e;
+  --logo-ink: #f4f1ea;
+}
+
+html.light {
+  --bg-canvas: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f3efe8;
+  --border-subtle: #e7e2d8;
+  --primary: #0d9488;
+  --primary-hover: #0f766e;
+  --primary-soft: #ecfdf5;
+  --secondary: #e05a47;
+  --accent-teal: #0d9488;
+  --accent-coral: #e05a47;
+  --accent-amber: #d97706;
+  --accent-violet: #7c3aed;
+  --cta-bg: #18181b;
+  --cta-ink: #ffffff;
+  --success: #16a36a;
+  --warning: #d97706;
+  --danger: #e11d48;
+  --text-primary: #18181b;
+  --text-secondary: #57534e;
+  --text-muted: #8a837a;
+  --logo-bg: #fff6f2;
+  --logo-ink: #18181b;
+}
+
+* {
+  border-color: var(--border-subtle);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tempo-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.9rem;
+  box-shadow: 0 4px 20px -10px rgba(0, 0, 0, 0.4);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+html.light .tempo-card {
+  box-shadow:
+    0 1px 2px rgba(24, 24, 27, 0.04),
+    0 8px 22px -14px rgba(120, 90, 60, 0.14);
+}
+
+html.light .tempo-card:hover {
+  border-color: #d6cfc2;
+}
+
+.tempo-hero-card {
+  background: linear-gradient(135deg, rgba(224, 90, 71, 0.1) 0%, rgba(245, 158, 11, 0.08) 48%, rgba(13, 148, 136, 0.09) 100%), var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+}
+
+html.light .tempo-hero-card {
+  background: linear-gradient(135deg, #fff6f1 0%, #fffaf0 48%, #f1fbf8 100%);
+  border-color: #eadfd3;
+  box-shadow:
+    0 1px 2px rgba(24, 24, 27, 0.03),
+    0 10px 28px -16px rgba(180, 110, 70, 0.18);
+}
+
+.tempo-glass {
+  background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-color: var(--border-subtle);
+}
+
+.tempo-cta {
+  background-color: var(--cta-bg);
+  color: var(--cta-ink);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.tempo-cta:hover {
+  opacity: 0.92;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 113, 108, 0.45);
+}
